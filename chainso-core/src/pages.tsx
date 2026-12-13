@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { ArrowRight, BookOpen, Box, CalendarDays, ChevronRight, Clock3, Download, ExternalLink, LockKeyhole, Plus, RotateCcw, Sparkles, Star, Users } from "lucide-react";
+import { ArrowRight, Box, CalendarDays, ChevronRight, Clock3, Download, ExternalLink, LockKeyhole, RotateCcw, Star } from "lucide-react";
 import { Add, Avatar, Empty, MemoryCard, MemoryRows, PageTitle, Section, SpaceLink, useCore } from "./ui.tsx";
-import { cleanUrl, dateLabel, memoryKinds, roleIn, spaceNames, today, visibleMemories, type Memory } from "./model.ts";
+import { cleanUrl, dateLabel, memoryKinds, roleIn, today, visibleMemories, type Memory } from "./model.ts";
 
 const byDate = (a: Memory, b: Memory) => b.date.localeCompare(a.date);
 export function Home() {
@@ -25,16 +25,18 @@ export function Home() {
     .filter((m): m is Memory => !!m && m.id !== dock?.id);
   const picks = [...new Map([...archive, ...recent.filter(m => m.id !== dock?.id)].map(m => [m.id, m])).values()].slice(0, 2);
   return <>
-    <div className="home-intro"><h1>Моя история</h1></div>
-    <div className="home-focus">
-      {dock ? <button className="feature home-cover" aria-label={"Открыть воспоминание: " + dock.title} onClick={() => open({ type: "memory", id: dock.id })}>
-        {photo && <img src={photo.url} alt="" fetchPriority="high" />}
-        <div className="feature-copy"><small>{[dock.place, dateLabel(dock.date)].filter(Boolean).join(" · ")}</small><h2>{dock.title}</h2><span>Открыть воспоминание <ArrowRight size={16} /></span></div>
+    <div className="home-intro theme-reveal">
+      <a className="home-person" href="#/profile" aria-label="Мой профиль"><Avatar name={me.name} src={me.image} className="theme-avatar-ring"/><span className="theme-header-pill">{me.name}</span></a>
+      <h1>Моя история</h1>
+    </div>
+    <div className="home-focus theme-reveal theme-reveal-delay-1">
+      {dock ? <button className="feature home-cover theme-widget-card" aria-label={"Открыть воспоминание: " + dock.title} onClick={() => open({ type: "memory", id: dock.id })}>
+        {photo && <span className="feature-picture theme-photo-frame"><img src={photo.url} alt="" fetchPriority="high" /></span>}
+        <span className="feature-copy"><span><strong>{dock.title}</strong><small>{[dock.place, dateLabel(dock.date)].filter(Boolean).join(" · ")}</small></span><ChevronRight size={20}/></span>
       </button> : <Empty />}
       <aside className="home-overview">
-        <a className="overview-profile" href="#/profile"><Avatar name={me.name} src={me.image}/><span><b>{me.name}</b><small>Мой профиль</small></span><ChevronRight size={15}/></a>
-        {firstDate && <div className="next-date"><h2>Ближайшая дата</h2><button className="next-event" onClick={()=>open({type:"memory",id:firstDate.m.id})}><CalendarDays size={18}/><span><strong>{firstDate.m.title}</strong><small>{dateLabel(firstDate.date,{day:"numeric",month:"long"})}</small></span><ChevronRight size={15}/></button></div>}
-        <a className="overview-link" href="#/spaces">Мои пространства <ArrowRight size={16}/></a>
+        {firstDate && <section className="next-date theme-panel"><h2>Ближайшая дата</h2><button className="next-event" onClick={()=>open({type:"memory",id:firstDate.m.id})}><CalendarDays size={20}/><span><strong>{firstDate.m.title}</strong><small>{dateLabel(firstDate.date,{day:"numeric",month:"long"})}</small></span><ChevronRight size={16}/></button></section>}
+        <a className="overview-link theme-header-pill" href="#/spaces">Мои пространства <ArrowRight size={16}/></a>
       </aside>
     </div>
     {picks.length > 0 && <Section title="Из архива" action={<a className="text-link" href="#/memories">Смотреть все <ArrowRight size={16} /></a>}>
@@ -98,9 +100,9 @@ export function Profile() {
   const me = data.people.find(p => p.id === data.account.personId)!;
   const [error,setError]=useState("");
   return <><PageTitle label="CHAINSO ID" title={me.name} caption="Приватный профиль" action={<button className="button" onClick={() => open({ type: "person", id: me.id })}>Редактировать профиль</button>} />
-    <div className="profile-summary"><Avatar className="hero-avatar" name={me.name} src={me.image}/><div><h2>О себе</h2><p>{me.bio}</p><small>{dateLabel(me.birth)}</small></div></div>
+    <div className="profile-summary theme-panel"><Avatar className="hero-avatar theme-avatar-ring" name={me.name} src={me.image}/><div><h2>О себе</h2><p>{me.bio}</p><small>{dateLabel(me.birth)}</small></div></div>
     <Section title="Моя хронология" action={<Add onClick={()=>open({type:"write",kind:"event"})}>Добавить событие</Add>}><Memories personal /></Section>
-    <Section title="Приватность и данные"><div className="settings">
+    <Section title="Приватность и данные"><div className="settings theme-panel">
       <p><LockKeyhole size={17}/> Профиль хранится в этом браузере. Доступ к общим пространствам изменяется через их участников.</p>
       <label>Доверенный человек для цифрового наследия<select value={data.inheritance ?? ""} onChange={e=>update(d=>({...d,inheritance:e.target.value || undefined}),"Настройка сохранена")}><option value="">Не выбран</option>{data.people.filter(p=>p.id!==me.id).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
       <form className="inline-form" onSubmit={e=>{ e.preventDefault(); try {const value=cleanUrl(String(new FormData(e.currentTarget).get("love"))); setError(""); update(d=>({...d,loveUrl:value,loveUrlCustom:true}),"Адрес LOVE сохранён");} catch {setError("Введите адрес, начинающийся с http:// или https://.");} }}>
@@ -117,9 +119,9 @@ export function Capsules() {
 export function Items() {
   const {data,open}=useCore();
   return <><PageTitle title="Памятные вещи" action={<Add onClick={()=>open({type:"artifact"})}>Активировать предмет</Add>}/>
-    <div className="object-grid">{data.artifacts.filter(a=>!a.box).map(a=><button className="object-tile" key={a.id} onClick={()=>open({type:"artifact",id:a.id})}>{a.image ? <img src={a.image} alt="" loading="lazy"/> : <Box/>}<div><small>{a.kind} · {a.active?"Привязан":"Ожидает активации"}</small><strong>{a.title}</strong></div><ChevronRight size={18}/></button>)}</div></>;
+    <div className="object-grid">{data.artifacts.filter(a=>!a.box).map(a=><button className="object-tile theme-widget-card" key={a.id} onClick={()=>open({type:"artifact",id:a.id})}>{a.image ? <img src={a.image} alt="" loading="lazy"/> : <Box/>}<div><small>{a.kind} · {a.active?"Привязан":"Ожидает активации"}</small><strong>{a.title}</strong></div><ChevronRight size={18}/></button>)}</div></>;
 }
 export function LoveLink() {
   const {data}=useCore();
-  return <a className="button primary" href={data.loveUrl} target="_blank" rel="noopener noreferrer">Открыть LOVE <ExternalLink size={16}/></a>;
+  return <a className="button primary theme-primary-button" href={data.loveUrl} target="_blank" rel="noopener noreferrer">Открыть LOVE <ExternalLink size={16}/></a>;
 }
