@@ -1,11 +1,11 @@
-import { cleanUrl, pruneMedia, type Demo } from "./model.ts";
+import { DEFAULT_LOVE_URL, cleanUrl, pruneMedia, resolveLoveUrl, type Demo } from "./model.ts";
 import { refreshDemoCopy } from "./demo-copy.ts";
 import { createDemo } from "./seed.ts";
 
 const key = "chainso-core-demo:v1";
 const defaultUrl = (() => {
-  try { return cleanUrl(import.meta.env.VITE_LOVE_URL || "http://localhost:3000/"); }
-  catch { return "http://localhost:3000/"; }
+  try { return cleanUrl(import.meta.env.VITE_LOVE_URL || DEFAULT_LOVE_URL); }
+  catch { return DEFAULT_LOVE_URL; }
 })();
 
 export const freshDemo = () => refreshDemoCopy(createDemo(defaultUrl));
@@ -13,7 +13,8 @@ export function loadDemo(): Demo {
   try {
     const serialized = localStorage.getItem(key);
     const data = serialized && JSON.parse(serialized);
-    return data?.version === 1 && data.account && Array.isArray(data.memories) ? refreshDemoCopy(data) : freshDemo();
+    if (data?.version !== 1 || !data.account || !Array.isArray(data.memories)) return freshDemo();
+    return { ...refreshDemoCopy(data), loveUrl: resolveLoveUrl(data, defaultUrl) };
   } catch { return freshDemo(); }
 }
 export function saveDemo(data: Demo): Demo {

@@ -15,7 +15,7 @@ export type Capsule = { id: string; title: string; body: string; opensOn: string
 export type Invitation = { id: string; personId: string; spaceId: string; role: Exclude<Role, "owner">; status: "pending" | "accepted" | "revoked" };
 export type Family = { id: string; spaceId: string };
 export type Pet = { id: string; spaceId: string; name: string; birth: string; bio: string; memorial: boolean };
-export type Demo = { version: 1; account: Account; people: Person[]; spaces: Space[]; memberships: Membership[]; relationships: Relationship[]; memories: Memory[]; events: Event[]; media: Media[]; artifacts: Artifact[]; capsules: Capsule[]; invitations: Invitation[]; families: Family[]; pets: Pet[]; loveUrl: string; handover?: string; inheritance?: string };
+export type Demo = { version: 1; account: Account; people: Person[]; spaces: Space[]; memberships: Membership[]; relationships: Relationship[]; memories: Memory[]; events: Event[]; media: Media[]; artifacts: Artifact[]; capsules: Capsule[]; invitations: Invitation[]; families: Family[]; pets: Pet[]; loveUrl: string; loveUrlCustom?: boolean; handover?: string; inheritance?: string };
 export const memoryKinds: Record<MemoryKind, string> = { photo: "Фото", video: "Видео", text: "Запись", audio: "Голос", event: "Событие", letter: "Письмо" };
 export const spaceNames: Record<SpaceKind, string> = { love: "LOVE", frnds: "FRNDS", kids: "KIDS", family: "FAMILY", drevo: "DREVO", pets: "PETS", thanx: "THANX", memo: "MEMO" };
 export const image = (name: string) => "/media/" + name + ".webp";
@@ -42,6 +42,17 @@ export function cleanUrl(input: string): string {
   const url = new URL(input);
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) throw new Error("Укажите обычный HTTP или HTTPS адрес без учётных данных.");
   return url.href;
+}
+export const DEFAULT_LOVE_URL = "https://chainso.vercel.app/";
+const legacyLoveUrls = new Set(["http://localhost:3000/", "http://127.0.0.1:4321/"]);
+export function resolveLoveUrl(data: Pick<Demo, "loveUrl" | "loveUrlCustom">, defaultUrl = DEFAULT_LOVE_URL) {
+  try {
+    const saved = cleanUrl(data.loveUrl);
+    const custom = data.loveUrlCustom ?? !legacyLoveUrls.has(saved);
+    return custom ? saved : defaultUrl;
+  } catch {
+    return defaultUrl;
+  }
 }
 export function setInvitation(data: Demo, inviteId: string, status: Invitation["status"]) {
   const invite = data.invitations.find(item => item.id === inviteId);

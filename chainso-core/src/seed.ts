@@ -1,6 +1,6 @@
-import { image, spaceNames, type Demo, type Memory, type Space, type Person } from "./model.ts";
+import { DEFAULT_LOVE_URL, image, spaceNames, type Demo, type Memory, type Space, type Person } from "./model.ts";
 
-export function createDemo(loveUrl = "http://localhost:3000/"): Demo {
+export function createDemo(loveUrl = DEFAULT_LOVE_URL): Demo {
   const people: Person[] = [
     { id: "sonya", name: "Софья Лебедева", birth: "1998-06-22", bio: "Живу в Петербурге. Собираю семейные фото, люблю электрички и дачу у озера.", relation: "Это вы", generation: 2, image: image("return-journal") },
     { id: "misha", name: "Миша Лебедев", birth: "1997-12-27", bio: "Мы познакомились на вокзале. С тех пор поездки всегда общие.", relation: "Партнёр", generation: 2, image: image("couple") },
@@ -86,7 +86,7 @@ export function createDemo(loveUrl = "http://localhost:3000/"): Demo {
       { id: "photo", title: "Первая фотография", code: "CORE-3012", kind: "Фото", active: true, box: true, spaceId: "kids", memoryId: "first" },
       { id: "book", title: "Семейный альбом", code: "CORE-3013", kind: "Альбом", image: image("ending-book"), active: true, spaceId: "family", memoryId: "album" },
     ],
-    loveUrl,
+    loveUrl, loveUrlCustom: false,
   };
 }
 

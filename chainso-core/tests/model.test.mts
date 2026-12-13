@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { activateArtifact, cleanUrl, removeMemory, removePerson, removeSpace, roleIn, searchDemo, setInvitation, visibleMemories } from "../src/model.ts";
+import { activateArtifact, cleanUrl, removeMemory, removePerson, removeSpace, resolveLoveUrl, roleIn, searchDemo, setInvitation, visibleMemories } from "../src/model.ts";
 import { refreshDemoCopy } from "../src/demo-copy.ts";
 import { createDemo } from "../src/seed.ts";
 
@@ -48,4 +48,13 @@ test("copy refresh keeps edited names and old record identifiers",()=>{
   assert.equal(updated.people.find(p=>p.id==="sonya")?.name,"Соня");
   assert.equal(updated.people.find(p=>p.id==="anya")?.name,friend.name);
   assert.deepEqual(updated.memories.find(m=>m.id==="dock"), data.memories.find(m=>m.id==="dock"));
+});
+
+test("LOVE uses the hosted URL and migrates saved demo defaults",()=>{
+  const hosted = "https://chainso.vercel.app/";
+  assert.equal(createDemo().loveUrl, hosted);
+  assert.equal(resolveLoveUrl({loveUrl:"http://localhost:3000/"}), hosted);
+  assert.equal(resolveLoveUrl({loveUrl:"http://127.0.0.1:4321/"}), hosted);
+  assert.equal(resolveLoveUrl({loveUrl:"http://localhost:3000/",loveUrlCustom:true}),"http://localhost:3000/");
+  assert.equal(resolveLoveUrl({loveUrl:hosted,loveUrlCustom:false},"http://localhost:4318/"),"http://localhost:4318/");
 });
