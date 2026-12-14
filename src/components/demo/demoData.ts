@@ -1,7 +1,6 @@
 import { getDefaultSettings, type RelationshipSettings, type RelationshipWidget } from "@/lib/relationship";
 
-export const demoAsset = (path: string) => (process.env.NEXT_PUBLIC_CHAINSO_BASE_PATH ?? "") + path;
-export const loveDemoImage = (name: string) => demoAsset(`/demo-love/${name}.webp`);
+export const loveDemoImage = (name: string) => `/demo-love/${name}.webp`;
 
 function photoWidget(
   id: string, type: "event" | "memory", title: string, dateISO: string,

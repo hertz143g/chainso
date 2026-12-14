@@ -7,7 +7,7 @@ import { RelationshipTimer } from "@/components/pair/TimeDisplay";
 import WidgetVisual, { relationshipWidgetToVisualData } from "@/components/pair/WidgetVisual";
 import useClock from "@/hooks/useClock";
 import { calcDiff, formatDateLong, formatTogether, getGoalProgress, ruPlural } from "@/lib/relationship";
-import { childDemo, demoAsset, demoCouples, loveDemoImage, type DemoCouple } from "./demoData";
+import { childDemo, demoCouples, loveDemoImage, type DemoCouple } from "./demoData";
 
 function Portrait({ name, src }: { name: string; src: string }) {
   return (
@@ -63,7 +63,7 @@ export function LoveDemo({ couple }: { couple: DemoCouple }) {
             {hydrated && `${elapsed.days} ${ruPlural(elapsed.days, "день", "дня", "дней")}`}
           </p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={demoAsset("/icons/heart.png")} alt="" width={28} height={28} className="mx-auto mt-3 size-7 object-contain" />
+          <img src="/icons/heart.png" alt="" width={28} height={28} className="mx-auto mt-3 size-7 object-contain" />
           <div className="mx-auto mt-3 grid max-w-[322px] grid-cols-2 gap-3">
             <Portrait name={settings.name1} src={settings.photo1DataUrl!} />
             <Portrait name={settings.name2} src={settings.photo2DataUrl!} />
