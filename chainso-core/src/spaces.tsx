@@ -42,7 +42,10 @@ export function SpacePage({ space }: { space: Space }) {
       </div>
       <h1>{space.title}</h1>
       <p className="theme-subtle-text">{space.subtitle}</p>
-      <LoveLink/>
+      <div className="toolbar">
+        <LoveLink/>
+        <a className="button" href="https://chainso.vercel.app/demo" target="_blank" rel="noopener noreferrer">Демо с фотографиями</a>
+      </div>
     </div>
     <Section title="Воспоминания пары">
       <MemoryRows items={items.slice(0,2)}/>

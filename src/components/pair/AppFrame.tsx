@@ -149,6 +149,16 @@ function buildAccentStyle(accentColor: string): CSSProperties {
 
 export default function AppFrame({ children }: { children: ReactNode }) {
   const savedSettings = useRelationshipSettings();
+  return <LoveAppearanceFrame savedSettings={savedSettings}>{children}</LoveAppearanceFrame>;
+}
+
+export function LoveAppearanceFrame({
+  savedSettings,
+  children,
+}: {
+  savedSettings: RelationshipSettings;
+  children: ReactNode;
+}) {
   const [preview, setPreview] = useState<RelationshipSettings | null>(null);
   const settings = preview ?? savedSettings;
   const [phase, setPhase] = useState<SunPhase>("day");
