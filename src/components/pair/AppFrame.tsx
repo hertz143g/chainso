@@ -155,9 +155,11 @@ export default function AppFrame({ children }: { children: ReactNode }) {
 export function LoveAppearanceFrame({
   savedSettings,
   children,
+  layout = "personal",
 }: {
   savedSettings: RelationshipSettings;
   children: ReactNode;
+  layout?: "personal" | "demo";
 }) {
   const [preview, setPreview] = useState<RelationshipSettings | null>(null);
   const settings = preview ?? savedSettings;
@@ -192,7 +194,9 @@ export function LoveAppearanceFrame({
       style={themeStyle}
     >
       <ThemeAtmosphere theme={settings.theme} />
-      <div className="relative z-10 mx-auto min-h-screen w-full max-w-[360px] overflow-x-hidden px-4 py-6">
+      <div className={layout === "demo"
+        ? "relative z-10 mx-auto min-h-screen w-full max-w-[620px] px-4 py-5 min-[850px]:max-w-[1060px] min-[850px]:px-8 min-[850px]:py-8"
+        : "relative z-10 mx-auto min-h-screen w-full max-w-[360px] overflow-x-hidden px-4 py-6"}>
         <AppearancePreviewContext value={setPreview}>
           {children}
         </AppearancePreviewContext>
