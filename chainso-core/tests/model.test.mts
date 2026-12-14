@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { activateArtifact, cleanUrl, removeMemory, removePerson, removeSpace, resolveLoveUrl, roleIn, searchDemo, setInvitation, visibleMemories } from "../src/model.ts";
+import { refreshFamilyDemo } from "../src/family-demo.ts";
 import { refreshDemoCopy } from "../src/demo-copy.ts";
 import { createDemo } from "../src/seed.ts";
 
@@ -57,4 +58,18 @@ test("LOVE uses the hosted URL and migrates saved demo defaults",()=>{
   assert.equal(resolveLoveUrl({loveUrl:"http://127.0.0.1:4321/"}), hosted);
   assert.equal(resolveLoveUrl({loveUrl:"http://localhost:3000/",loveUrlCustom:true}),"http://localhost:3000/");
   assert.equal(resolveLoveUrl({loveUrl:hosted,loveUrlCustom:false},"http://localhost:4318/"),"http://localhost:4318/");
+});
+
+test("CORE adds both LOVE couples and links Vera to her parents without replacing edited records",()=>{
+  const existing = refreshDemoCopy(createDemo());
+  const memory = existing.memories.find(m=>m.id==="dock")!;
+  memory.body = "Моя сохранённая запись";
+  const updated = refreshFamilyDemo(existing);
+  assert.equal(updated.spaces.find(s=>s.id==="love")?.title,"Иван и Ксения");
+  assert.equal(updated.spaces.find(s=>s.id==="love-mikhail-yulia")?.title,"Михаил и Юлия");
+  assert.equal(updated.memories.find(m=>m.id==="dock")?.body,memory.body);
+  assert.deepEqual(updated.relationships.filter(r=>r.to==="vera"&&r.kind==="Родитель").map(r=>r.from),["mikhail","yulia"]);
+  assert.equal(roleIn(updated,"love-mikhail-yulia"),"viewer");
+  assert.ok(visibleMemories(updated).some(m=>m.id==="vera-turns-five"));
+  assert.equal(refreshFamilyDemo(updated),updated);
 });

@@ -15,7 +15,7 @@ export type Capsule = { id: string; title: string; body: string; opensOn: string
 export type Invitation = { id: string; personId: string; spaceId: string; role: Exclude<Role, "owner">; status: "pending" | "accepted" | "revoked" };
 export type Family = { id: string; spaceId: string };
 export type Pet = { id: string; spaceId: string; name: string; birth: string; bio: string; memorial: boolean };
-export type Demo = { version: 1; account: Account; people: Person[]; spaces: Space[]; memberships: Membership[]; relationships: Relationship[]; memories: Memory[]; events: Event[]; media: Media[]; artifacts: Artifact[]; capsules: Capsule[]; invitations: Invitation[]; families: Family[]; pets: Pet[]; loveUrl: string; loveUrlCustom?: boolean; handover?: string; inheritance?: string };
+export type Demo = { version: 1; familyDemoReady?: boolean; account: Account; people: Person[]; spaces: Space[]; memberships: Membership[]; relationships: Relationship[]; memories: Memory[]; events: Event[]; media: Media[]; artifacts: Artifact[]; capsules: Capsule[]; invitations: Invitation[]; families: Family[]; pets: Pet[]; loveUrl: string; loveUrlCustom?: boolean; handover?: string; inheritance?: string };
 export const memoryKinds: Record<MemoryKind, string> = { photo: "Фото", video: "Видео", text: "Запись", audio: "Голос", event: "Событие", letter: "Письмо" };
 export const spaceNames: Record<SpaceKind, string> = { love: "LOVE", frnds: "FRNDS", kids: "KIDS", family: "FAMILY", drevo: "DREVO", pets: "PETS", thanx: "THANX", memo: "MEMO" };
 export const image = (name: string) => "/media/" + name + ".webp";

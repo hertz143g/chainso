@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, Box, CalendarDays, ChevronRight, Clock3, Download, ExternalLink, LockKeyhole, RotateCcw, Star } from "lucide-react";
 import { Add, Avatar, Empty, MemoryCard, MemoryRows, PageTitle, Section, SpaceLink, useCore } from "./ui.tsx";
+import { familyDemoSpaces } from "./family-demo.ts";
 import { cleanUrl, dateLabel, memoryKinds, roleIn, today, visibleMemories, type Memory } from "./model.ts";
 
 const byDate = (a: Memory, b: Memory) => b.date.localeCompare(a.date);
@@ -21,6 +22,7 @@ export function Home() {
     return [{ m, date }];
   }).sort((a,b) => a.date.localeCompare(b.date)).slice(0,3);
   const firstDate = dates[0];
+  const familyProfiles = familyDemoSpaces.flatMap(id => data.spaces.filter(space => space.id === id && roleIn(data, id)));
   const archive = [recent.find(m => m.id !== dock?.id && m.date.slice(5) === now.slice(5)), recent.find(m => m.id === "cake"), recent.find(m => m.id === "first")]
     .filter((m): m is Memory => !!m && m.id !== dock?.id);
   const picks = [...new Map([...archive, ...recent.filter(m => m.id !== dock?.id)].map(m => [m.id, m])).values()].slice(0, 2);
@@ -36,6 +38,10 @@ export function Home() {
       </button> : <Empty />}
       <aside className="home-overview">
         {firstDate && <section className="next-date theme-panel"><h2>Ближайшая дата</h2><button className="next-event" onClick={()=>open({type:"memory",id:firstDate.m.id})}><CalendarDays size={20}/><span><strong>{firstDate.m.title}</strong><small>{dateLabel(firstDate.date,{day:"numeric",month:"long"})}</small></span><ChevronRight size={16}/></button></section>}
+        {familyProfiles.length > 0 && <section className="family-quick-links theme-panel" aria-label="Пары и детство">
+          <h2>Пары и детство</h2>
+          {familyProfiles.map(space => <SpaceLink key={space.id} space={space} />)}
+        </section>}
         <a className="overview-link theme-header-pill" href="#/spaces">Мои пространства <ArrowRight size={16}/></a>
       </aside>
     </div>
@@ -52,9 +58,9 @@ export function Home() {
 export function Spaces() {
   const { data, open } = useCore();
   const spaces = data.spaces.filter(s => roleIn(data, s.id));
-  const mainKinds = ["love", "family", "kids"];
-  const mainSpaces = spaces.filter(s => mainKinds.includes(s.kind));
-  const otherSpaces = spaces.filter(s => !mainKinds.includes(s.kind));
+  const firstSpaces = [...familyDemoSpaces, "family"];
+  const mainSpaces = firstSpaces.flatMap(id => spaces.filter(s => s.id === id));
+  const otherSpaces = spaces.filter(s => !firstSpaces.includes(s.id));
   return <><PageTitle title="Пространства" action={<Add onClick={() => open({ type: "space" })}>Новое пространство</Add>} />
     {!spaces.length && <Empty text="Создайте первое пространство." />}
     {!!mainSpaces.length && <div className="space-index">{mainSpaces.map(s => <SpaceLink key={s.id} space={s} cover />)}</div>}

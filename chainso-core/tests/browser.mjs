@@ -8,7 +8,7 @@ const artifacts=process.env.CHAINSO_TEST_OUTPUT??"artifacts";
 const chrome=process.env.CHAINSO_BROWSER??"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const browser=await chromium.launch({executablePath:chrome,headless:true,args:["--no-default-browser-check","--no-first-run"]});
 const sizes=[[1920,1080],[1440,900],[1366,768],[390,844]];
-const pages={home:"/",spaces:"/spaces",graph:"/graph",memories:"/memories",profile:"/profile",family:"/spaces/family",love:"/spaces/love",frnds:"/spaces/frnds",road:"/spaces/road",kids:"/spaces/kids",drevo:"/spaces/drevo",pets:"/spaces/pets",thanx:"/spaces/thanx",memo:"/spaces/memo",items:"/items",capsules:"/capsules"};
+const pages={home:"/",spaces:"/spaces",graph:"/graph",memories:"/memories",profile:"/profile",family:"/spaces/family",love:"/spaces/love", secondPair:"/spaces/love-mikhail-yulia",frnds:"/spaces/frnds",road:"/spaces/road",kids:"/spaces/kids",drevo:"/spaces/drevo",pets:"/spaces/pets",thanx:"/spaces/thanx",memo:"/spaces/memo",items:"/items",capsules:"/capsules"};
 const issues=[], performance=[];
 try{
   await mkdir(artifacts,{recursive:true});
@@ -55,7 +55,7 @@ try{
   await dialog().getByLabel("Дата",{exact:true}).fill("2025-07-12");
   await dialog().getByLabel("Место",{exact:true}).fill("Тестовое озеро");
   await dialog().getByLabel("Семейный альбом",{exact:true}).check();
-  await dialog().getByLabel("Вдвоём",{exact:true}).check();
+  await dialog().getByLabel("Иван и Ксения",{exact:true}).check();
   await dialog().getByLabel("Видимость",{exact:true}).selectOption("space");
   await b("Сохранить").click();
   await page.reload();
@@ -90,6 +90,13 @@ try{
   await b("Добавить связь").click();
   await dialog().getByLabel("К кому").selectOption("sonya");
   await b("Сохранить").click();
+  await go("/spaces/love-mikhail-yulia");
+  await page.getByRole("heading",{name:"Михаил и Юлия",exact:true}).waitFor();
+  assert.ok((await page.getByRole("link",{name:"Смотреть демо пары"}).getAttribute("href")).endsWith("/demo/mikhail-yulia"));
+  await page.getByRole("link",{name:"Детский профиль Веры"}).click();
+  await page.getByRole("heading",{name:"Детство Веры",exact:true}).waitFor();
+  assert.ok(await b("Михаил").isVisible());
+  assert.ok(await b("Юлия").isVisible());
   await go("/spaces/kids");
   await b("Открыть коробку").click();
   await b("Бирка из роддома").click();

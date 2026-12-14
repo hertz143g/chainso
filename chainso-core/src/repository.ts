@@ -1,4 +1,5 @@
 import { DEFAULT_LOVE_URL, cleanUrl, pruneMedia, resolveLoveUrl, type Demo } from "./model.ts";
+import { refreshFamilyDemo } from "./family-demo.ts";
 import { refreshDemoCopy } from "./demo-copy.ts";
 import { createDemo } from "./seed.ts";
 
@@ -8,13 +9,13 @@ const defaultUrl = (() => {
   catch { return DEFAULT_LOVE_URL; }
 })();
 
-export const freshDemo = () => refreshDemoCopy(createDemo(defaultUrl));
+export const freshDemo = () => refreshFamilyDemo(refreshDemoCopy(createDemo(defaultUrl)));
 export function loadDemo(): Demo {
   try {
     const serialized = localStorage.getItem(key);
     const data = serialized && JSON.parse(serialized);
     if (data?.version !== 1 || !data.account || !Array.isArray(data.memories)) return freshDemo();
-    return { ...refreshDemoCopy(data), loveUrl: resolveLoveUrl(data, defaultUrl) };
+    return { ...refreshFamilyDemo(refreshDemoCopy(data)), loveUrl: resolveLoveUrl(data, defaultUrl) };
   } catch { return freshDemo(); }
 }
 export function saveDemo(data: Demo): Demo {
