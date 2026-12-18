@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import useClock from "@/hooks/useClock";
 import { calcDiff, format2, type TimeDisplayStyle } from "@/lib/relationship";
 import { clampTimeUnit, nextOrbitAngle } from "@/lib/timeDisplay";
@@ -100,12 +100,15 @@ export default function TimeDisplay({
   );
 }
 
+const subscribeToHydration = () => () => {};
+
 export function RelationshipTimer({ startDateISO, style, demo = false }: {
   startDateISO: string;
   style: TimeDisplayStyle;
   demo?: boolean;
 }) {
+  const hydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
   const now = useClock();
   const diff = calcDiff(startDateISO, now);
-  return <TimeDisplay style={style} hours={demo ? 8 : diff.hours} minutes={demo ? 24 : diff.minutes} seconds={demo ? now.getSeconds() : diff.seconds} />;
+  return <TimeDisplay style={style} hours={demo ? 8 : diff.hours} minutes={demo ? 24 : diff.minutes} seconds={demo ? (hydrated ? now.getSeconds() : 16) : diff.seconds} />;
 }

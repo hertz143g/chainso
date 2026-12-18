@@ -206,7 +206,7 @@ function CoupleAvatar({
     // eslint-disable-next-line @next/next/no-img-element
     <img src={photoDataUrl} alt={displayName} className="h-full w-full object-cover" />
   ) : (
-    <Link href="/settings" className="home-portrait-placeholder" aria-label={`Добавить фото: ${displayName}`}>
+    <Link href="/settings" className="grid h-full place-items-center text-4xl font-light opacity-60" aria-label={`Добавить фото: ${displayName}`}>
       {name.trim().slice(0, 1).toUpperCase() || "+"}
     </Link>
   );
@@ -280,14 +280,14 @@ function CoupleCameo({
   photo2DataUrl?: string;
   className?: string;
 }) {
-  const displayName1 = name1.trim() || "Имя 1";
-  const displayName2 = name2.trim() || "Имя 2";
+  const displayName1 = name1.trim() || "Вы";
+  const displayName2 = name2.trim() || "Ваша пара";
   return (
     <div className="theme-parallax-avatars">
       <div className={cx("theme-cameo-stage relative w-full pb-2 pt-3", className)}>
         <div className="relative mx-auto flex w-[316px] items-center justify-center">
           <div
-            className="theme-cameo-portrait theme-cameo-portrait-a theme-avatar-ring theme-avatar-surface relative z-20 h-[176px] w-[176px] overflow-hidden rounded-full ring-[4px] shadow-[0_18px_46px_var(--theme-shadow)]"
+            className="theme-cameo-portrait theme-cameo-portrait-a theme-avatar-ring theme-avatar-surface relative z-10 h-[176px] w-[176px] overflow-hidden rounded-full ring-[4px] shadow-[0_18px_46px_var(--theme-shadow)]"
           >
             <div className={cx("h-full w-full", photo1DataUrl && "theme-photo-depth")}>
               {photo1DataUrl ? (
@@ -297,7 +297,7 @@ function CoupleCameo({
             </div>
           </div>
           <div
-            className="theme-cameo-portrait theme-cameo-portrait-b theme-avatar-ring theme-avatar-surface relative z-10 -ml-8 h-[176px] w-[176px] overflow-hidden rounded-full ring-[4px] shadow-[0_18px_46px_var(--theme-shadow)]"
+            className="theme-cameo-portrait theme-cameo-portrait-b theme-avatar-ring theme-avatar-surface relative z-20 -ml-8 h-[176px] w-[176px] overflow-hidden rounded-full ring-[4px] shadow-[0_18px_46px_var(--theme-shadow)]"
           >
             <div className={cx("h-full w-full", photo2DataUrl && "theme-photo-depth")}>
               {photo2DataUrl ? (
@@ -1033,11 +1033,9 @@ export default function MainScreen() {
         </div>
       </div>
 
-      <div className="home-layout">
-      <section className="home-couple" aria-label="Профиль пары">
-      <div className="theme-reveal theme-reveal-delay-1 theme-kpi-stack theme-parallax-kpi flex flex-col items-center">
+      <div className="theme-reveal theme-reveal-delay-1 theme-kpi-stack theme-parallax-kpi mt-7 flex flex-col items-center">
         <div className="theme-parallax-days theme-day-counter theme-subtle-text text-[17px] font-semibold leading-none">
-          {hasDate ? `${diff.days} ${ruPlural(diff.days, "день", "дня", "дней")} вместе` : "Ваша история"}
+          {hasDate ? `${diff.days} ${ruPlural(diff.days, "день", "дня", "дней").toUpperCase()}` : "ВАША ИСТОРИЯ"}
         </div>
 
         <div
@@ -1116,46 +1114,58 @@ export default function MainScreen() {
 
       {hasDate ? (
         <>
-          <div className="theme-reveal theme-reveal-delay-3 mt-6">
-            <div className="theme-subtle-text flex justify-between text-[13px] font-semibold">
-              <span>До отметки в {progress.goal} дней</span>
-              <span>{progress.percent}%</span>
+          <div className="theme-reveal theme-reveal-delay-3 mt-7">
+            <div className="theme-subtle-text flex justify-end pr-1 text-[13px] font-semibold">
+              {progress.percent}%
             </div>
-            <div className="theme-progress-track mt-2 h-2 overflow-hidden rounded-full">
-              <div className="theme-primary-button theme-progress-value h-full rounded-full" style={{ width: `${progress.bar}%` }} />
+
+            <div className="theme-progress-track mt-2 h-[10px] overflow-hidden rounded-full">
+              <div
+                className="theme-primary-button theme-progress-value h-full rounded-full"
+                style={{ width: `${progress.bar}%` }}
+              />
+            </div>
+
+            <div className="theme-subtle-text mt-2 flex justify-between px-1 text-[13px] font-normal">
+              <div>{progress.goal} дней</div>
+              <div>{progress.leftDays} {ruPlural(progress.leftDays, "день", "дня", "дней")} осталось</div>
             </div>
           </div>
-          <div className="theme-reveal theme-reveal-delay-4 theme-parallax-together mt-6 text-center">
-            <div className="theme-subtle-text text-[14px] font-semibold">Вместе с {formatDateLong(settings.startDateISO)}</div>
-            <div className="mt-1 text-[26px] font-bold leading-tight tracking-tight">{formatTogether(diff.years, diff.months, diff.day)}</div>
+
+          <div className="theme-reveal theme-reveal-delay-4 theme-parallax-together mt-8 text-center">
+            <div className="theme-subtle-text text-[22px] font-semibold">Вместе уже</div>
+            <div className="mt-1 text-[28px] font-semibold leading-tight">
+              {formatTogether(diff.years, diff.months, diff.day)}
+            </div>
           </div>
+
           <div className="theme-reveal theme-reveal-delay-5 theme-time-stage theme-parallax-time mt-4 flex justify-center">
             <RelationshipTimer startDateISO={settings.startDateISO} style={settings.timeDisplayStyle} />
           </div>
+
         </>
       ) : (
-        <div className="mt-5 text-center">
-          <p className="theme-subtle-text mx-auto max-w-[290px] text-sm">Укажите дату знакомства, чтобы узнать, сколько вы уже вместе.</p>
-          <Link href="/settings" className="theme-primary-button mt-4 block rounded-[20px] py-3.5 font-bold">Настроить профиль</Link>
-        </div>
+        <Link href="/settings" className="theme-header-pill mt-6 w-full py-3 text-sm font-bold">
+          Указать дату знакомства
+        </Link>
       )}
-      </section>
-      <section className="min-w-0" aria-label="Виджеты и холсты">
+
       <Thanx settings={settings} />
+
       <div
         ref={widgetsSectionRef}
         className="theme-reveal theme-reveal-delay-6 mt-7 flex items-center justify-between scroll-mt-24"
       >
-        <div className="text-[26px] font-extrabold tracking-tight">Виджеты</div>
+        <div className="text-[30px] font-extrabold">Виджеты</div>
         {isEditingWidgets ? (
           <div className="theme-action-chip rounded-full border px-3 py-1 text-[12px] font-semibold">
             Зажми и перетащи
           </div>
-        ) : settings.widgets.length === 0 ? <span className="theme-subtle-text text-xs">Выберите первый</span> : null}
+        ) : null}
       </div>
 
       {settings.widgets.length > 0 ? (
-        <div className="theme-reveal theme-reveal-delay-6 mt-4 grid grid-cols-2 gap-4">
+        <div className="theme-reveal theme-reveal-delay-6 mt-6 grid grid-cols-2 gap-4">
           {(widgetOrder ?? settings.widgets).map((widget) => (
             <WidgetCard
               key={widget.id}
@@ -1170,30 +1180,27 @@ export default function MainScreen() {
           ))}
         </div>
       ) : (
-        <div className="mt-4 grid grid-cols-3 gap-2">
-          {[
-            ["event", "Событие", "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18m-14 5h3m4 0h3"],
-            ["memory", "Момент", "M12 21C9 18 2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-7 10-10 13Z"],
-            ["track", "Трек", "M9 17V5l12-2v12M9 9l12-2M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0Zm12-2a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0Z"],
-          ].map(([type, label, icon]) => (
-            <Link key={type} href={`/widget/new?type=${type}`} className="home-add-widget" aria-label={`Добавить: ${label}`}>
-              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6" aria-hidden="true"><path d={icon} /></svg>
-              {label}
-            </Link>
-          ))}
+        <div className="theme-empty-state theme-reveal theme-reveal-delay-6 mt-6 rounded-[30px] px-5 py-8 text-center">
+          <div className="text-[17px] font-extrabold">Ваш первый виджет</div>
+          <div className="theme-subtle-text mt-2 text-[14px] leading-relaxed">
+            Сохраните важную дату, любимую песню или совместный момент.
+          </div>
         </div>
       )}
 
-      {settings.widgets.length > 0 && (
-        <Link href="/widget/new" className="theme-header-pill mt-4 w-full py-3 text-sm font-bold">+ Добавить виджет</Link>
-      )}
+      <Link
+        href="/widget/new"
+        className="theme-dashed-card-strong mt-6 block rounded-[28px] border-2 border-dashed py-4 text-center text-[16px] font-semibold"
+      >
+        + Добавить виджет
+      </Link>
 
       <div
         ref={canvasesSectionRef}
         className="theme-reveal mt-10 flex items-center justify-between gap-3 scroll-mt-24"
       >
         <div>
-          <div className="text-[26px] font-extrabold tracking-tight">Холсты</div>
+          <div className="text-[28px] font-extrabold">Холсты</div>
           <div className="theme-muted-text mt-1 text-[13px] font-semibold">
             {canvasCountLabel}
           </div>
@@ -1219,16 +1226,17 @@ export default function MainScreen() {
             />
           ))}
         </div>
-      ) : null}
-
-      <Link href="/gifts" className="theme-panel-section mt-7 flex items-center justify-between rounded-[22px] px-5 py-4 font-bold">
-        <span>Маркетплейс подарков</span><span aria-hidden="true">→</span>
-      </Link>
-      </section>
-      </div>
+      ) : (
+        <div className="theme-empty-state theme-reveal mt-5 rounded-[30px] px-5 py-7 text-center">
+          <div className="text-[16px] font-extrabold">Здесь будут ваши холсты</div>
+          <div className="theme-subtle-text mt-2 text-[14px] leading-relaxed">
+            Открой чистый холст, набросай что-нибудь и сохрани это прямо в карусель.
+          </div>
+        </div>
+      )}
 
       {isEditingWidgets ? (
-        <div className="fixed inset-x-0 bottom-4 z-40 px-4">
+        <div className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 px-4">
           <div className="mx-auto w-full max-w-[360px]">
             <div className="theme-edit-dock relative rounded-[30px] px-3 py-3">
               <div className="relative z-10">

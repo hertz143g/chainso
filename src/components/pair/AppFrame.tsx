@@ -7,6 +7,8 @@ import type { RelationshipSettings } from "@/lib/relationship";
 import type { CustomThemeSettings } from "@/lib/relationship";
 
 type SunPhase = "dawn" | "day" | "sunset" | "night";
+const skyColors = { dawn: "#222b57", day: "#0c1c42", sunset: "#171d3f", night: "#050816" };
+
 
 function getSunPhase(date = new Date()): SunPhase {
   const hour = date.getHours();
@@ -147,9 +149,9 @@ function buildAccentStyle(accentColor: string): CSSProperties {
   } as CSSProperties;
 }
 
-export default function AppFrame({ children, home = false }: { children: ReactNode; home?: boolean }) {
+export default function AppFrame({ children }: { children: ReactNode }) {
   const savedSettings = useRelationshipSettings();
-  return <LoveAppearanceFrame savedSettings={savedSettings} layout={home ? "home" : "personal"}>{children}</LoveAppearanceFrame>;
+  return <LoveAppearanceFrame savedSettings={savedSettings}>{children}</LoveAppearanceFrame>;
 }
 
 export function LoveAppearanceFrame({
@@ -159,7 +161,7 @@ export function LoveAppearanceFrame({
 }: {
   savedSettings: RelationshipSettings;
   children: ReactNode;
-  layout?: "personal" | "demo" | "home";
+  layout?: "personal" | "demo";
 }) {
   const [preview, setPreview] = useState<RelationshipSettings | null>(null);
   const settings = preview ?? savedSettings;
@@ -174,6 +176,16 @@ export function LoveAppearanceFrame({
       window.clearInterval(timer);
     };
   }, []);
+
+  const sky = settings.theme === "custom" ? settings.customTheme.backgroundColor
+    : settings.theme === "light" ? "#edf3fb"
+    : settings.theme === "dark" ? "#07101c" : skyColors[phase];
+
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (meta) meta.content = sky;
+    document.documentElement.style.backgroundColor = sky;
+  }, [sky]);
 
   const themeStyle =
     settings.theme === "custom"
@@ -194,9 +206,7 @@ export function LoveAppearanceFrame({
       style={themeStyle}
     >
       <ThemeAtmosphere theme={settings.theme} />
-      <div className={layout === "home"
-        ? "relative z-10 mx-auto min-h-screen w-full max-w-[460px] px-4 py-5 min-[850px]:max-w-[1080px] min-[850px]:px-8"
-        : layout === "demo"
+      <div className={layout === "demo"
         ? "relative z-10 mx-auto min-h-screen w-full max-w-[620px] px-4 py-5 min-[850px]:max-w-[1060px] min-[850px]:px-8 min-[850px]:py-8"
         : "relative z-10 mx-auto min-h-screen w-full max-w-[360px] overflow-x-hidden px-4 py-6"}>
         <AppearancePreviewContext value={setPreview}>

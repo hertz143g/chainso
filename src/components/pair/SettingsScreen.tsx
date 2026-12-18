@@ -141,7 +141,7 @@ function AvatarStylePreview({ style }: { style: AvatarDisplayStyle }) {
     return (
       <div className="mx-auto flex h-12 w-20 items-center justify-center">
         <span className="theme-avatar-ring theme-avatar-surface h-9 w-9 rounded-full ring-2" />
-        <span className="theme-avatar-ring theme-primary-button -ml-3 h-9 w-9 rounded-full ring-2 ring-[var(--theme-card-border)]" />
+        <span className="theme-avatar-ring theme-primary-button relative z-10 -ml-3 h-9 w-9 rounded-full ring-2 ring-[var(--theme-card-border)]" />
       </div>
     );
   }
@@ -160,6 +160,14 @@ function AvatarStylePreview({ style }: { style: AvatarDisplayStyle }) {
       <span className="theme-avatar-ring theme-avatar-surface h-9 w-9 rounded-full ring-2" />
       <span className="theme-avatar-ring theme-avatar-surface h-9 w-9 rounded-full ring-2" />
     </div>
+  );
+}
+
+function AddPhotoIcon() {
+  return (
+    <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none">
+      <path d="M16 5v22M5 16h22" stroke="currentColor" strokeOpacity=".7" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -278,7 +286,7 @@ export default function SettingsScreen() {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <span className="text-[22px]">📷</span>
+              <AddPhotoIcon />
             )}
             {isUploadingPhoto1 ? (
               <span className="theme-loading-overlay absolute inset-0 flex items-center justify-center text-[11px] font-semibold">
@@ -290,8 +298,8 @@ export default function SettingsScreen() {
           <input
             value={current.name1}
             onChange={(event) => patchDraft({ name1: event.target.value })}
-            placeholder="Имя"
-            aria-label="Имя первого человека"
+            placeholder="Ваше имя"
+            aria-label="Ваше имя"
             autoComplete="off"
             maxLength={40}
             className="theme-input min-w-0 w-full flex-1 rounded-full px-4 py-3 text-[16px] outline-none"
@@ -314,7 +322,7 @@ export default function SettingsScreen() {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <span className="text-[22px]">📷</span>
+              <AddPhotoIcon />
             )}
             {isUploadingPhoto2 ? (
               <span className="theme-loading-overlay absolute inset-0 flex items-center justify-center text-[11px] font-semibold">
@@ -326,8 +334,8 @@ export default function SettingsScreen() {
           <input
             value={current.name2}
             onChange={(event) => patchDraft({ name2: event.target.value })}
-            placeholder="Имя"
-            aria-label="Имя второго человека"
+            placeholder="Имя вашей пары"
+            aria-label="Имя вашей пары"
             autoComplete="off"
             maxLength={40}
             className="theme-input min-w-0 w-full flex-1 rounded-full px-4 py-3 text-[16px] outline-none"

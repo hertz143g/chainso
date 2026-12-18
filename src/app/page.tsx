@@ -4,7 +4,7 @@ import MainScreen from "@/components/pair/MainScreen";
 
 export default function HomePage() {
   return (
-    <AppFrame home>
+    <AppFrame>
       <MainScreen />
     </AppFrame>
   );
