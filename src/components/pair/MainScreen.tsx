@@ -1,6 +1,7 @@
 // src/components/pair/MainScreen.tsx
 "use client";
 
+import Thanx from "./Thanx";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import WidgetVisual, {
@@ -16,13 +17,11 @@ import {
   formatTogether,
   getGoalProgress,
   ruPlural,
-  type AlbumPhoto,
   type AvatarDisplayStyle,
   type DrawingCanvas,
   type RelationshipWidget,
   updateSettings,
 } from "@/lib/relationship";
-import { prepareImageForStorage } from "@/lib/widgetAppearance";
 
 function cx(...classes: Array<string | false | undefined>) {
   return classes.filter(Boolean).join(" ");
@@ -51,8 +50,6 @@ function HeartIcon({ color, className }: { color: string; className?: string }) 
 const DRAWING_CANVAS_WIDTH = 840;
 const DRAWING_CANVAS_HEIGHT = 520;
 const DRAWING_CANVAS_BACKGROUND = "#fffaf4";
-const MAX_ALBUM_EVENTS = 3;
-const MAX_ALBUM_PHOTOS_PER_EVENT = 3;
 const HEART_COLOR_OPTIONS = [
   "#FFF4F6",
   "#FF8CAB",
@@ -64,34 +61,6 @@ const HEART_COLOR_OPTIONS = [
 
 type DrawingTool = "brush" | "eraser";
 type WidgetDropPlacement = "before" | "after";
-type AlbumUploadTarget = {
-  eventKey: string;
-  eventTitle: string;
-  eventDateISO: string;
-  eventLayout: AlbumLayout;
-};
-
-type AlbumEvent = AlbumUploadTarget & {
-  photos: AlbumPhoto[];
-};
-type AlbumLayout = "feature" | "strip" | "stack";
-
-const ALBUM_LAYOUT_OPTIONS: Array<{
-  id: AlbumLayout;
-  title: string;
-  description: string;
-}> = [
-  { id: "feature", title: "Обложка", description: "крупный кадр и два рядом" },
-  { id: "strip", title: "Лента", description: "ровный ряд из трех фото" },
-  { id: "stack", title: "Кадры", description: "живой коллаж со стопкой" },
-];
-
-function todayISO() {
-  const date = new Date();
-  const offsetDate = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
-  return offsetDate.toISOString().slice(0, 10);
-}
-
 function fillDrawingCanvasBackground(context: CanvasRenderingContext2D) {
   context.fillStyle = DRAWING_CANVAS_BACKGROUND;
   context.fillRect(0, 0, DRAWING_CANVAS_WIDTH, DRAWING_CANVAS_HEIGHT);
@@ -110,53 +79,6 @@ function isInteractiveTarget(target: EventTarget | null) {
   return target instanceof Element
     ? Boolean(target.closest("a, button, input, label, select, textarea"))
     : false;
-}
-
-function getAlbumEventDate(photo: AlbumPhoto) {
-  return photo.eventDateISO || photo.createdAtISO.slice(0, 10);
-}
-
-function getAlbumEventTitle(photo: AlbumPhoto) {
-  return photo.eventTitle?.trim() || "Воспоминание";
-}
-
-function getAlbumEventKey(eventTitle: string, eventDateISO: string) {
-  return `${eventDateISO}::${eventTitle.trim().toLocaleLowerCase("ru-RU")}`;
-}
-
-function getAlbumEventLayout(photo: AlbumPhoto): AlbumLayout {
-  return photo.eventLayout === "strip" || photo.eventLayout === "stack"
-    ? photo.eventLayout
-    : "feature";
-}
-
-function getAlbumEvents(photos: AlbumPhoto[]): AlbumEvent[] {
-  const events = new Map<string, AlbumEvent>();
-
-  photos.forEach((photo) => {
-    const eventTitle = getAlbumEventTitle(photo);
-    const eventDateISO = getAlbumEventDate(photo);
-    const eventKey = getAlbumEventKey(eventTitle, eventDateISO);
-    const event = events.get(eventKey);
-
-    if (event) {
-      event.photos.push(photo);
-      return;
-    }
-
-    events.set(eventKey, {
-      eventKey,
-      eventTitle,
-      eventDateISO,
-      eventLayout: getAlbumEventLayout(photo),
-      photos: [photo],
-    });
-  });
-
-  return Array.from(events.values()).sort((a, b) => {
-    const byDate = b.eventDateISO.localeCompare(a.eventDateISO);
-    return byDate || a.eventTitle.localeCompare(b.eventTitle, "ru-RU");
-  });
 }
 
 function getWidgetDropPlacement(
@@ -243,7 +165,7 @@ function WidgetCard({
     <div
       data-widget-id={widget.id}
       className={cx(
-        "relative col-span-2 overflow-hidden rounded-[34px] transition duration-200",
+        "relative col-span-2 min-w-0 rounded-[26px] transition duration-200",
         isEditing && "cursor-grab select-none touch-none active:cursor-grabbing",
         isDragging && "z-40 scale-[0.985] opacity-55 shadow-[0_22px_54px_var(--theme-shadow)]",
       )}
@@ -279,11 +201,15 @@ function CoupleAvatar({
   className?: string;
   parallaxSide?: "left" | "right";
 }) {
-  const displayName = name.trim() || "Имя";
+  const displayName = name.trim() || (parallaxSide === "left" ? "Вы" : "Ваша пара");
   const image = photoDataUrl ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={photoDataUrl} alt={displayName} className="h-full w-full object-cover" />
-  ) : null;
+  ) : (
+    <Link href="/settings" className="home-portrait-placeholder" aria-label={`Добавить фото: ${displayName}`}>
+      {name.trim().slice(0, 1).toUpperCase() || "+"}
+    </Link>
+  );
   const parallaxClass =
     parallaxSide === "right" ? "theme-parallax-avatar-right" : "theme-parallax-avatar-left";
 
@@ -743,195 +669,11 @@ function DrawingCanvasCard({
   );
 }
 
-function AlbumEventCard({
-  event,
-  isEditing,
-  isUploading,
-  onAddPhotos,
-  onDeletePhoto,
-}: {
-  event: AlbumEvent;
-  isEditing: boolean;
-  isUploading: boolean;
-  onAddPhotos: (target: AlbumUploadTarget) => void;
-  onDeletePhoto: (photoId: string) => void;
-}) {
-  const freeSlots = MAX_ALBUM_PHOTOS_PER_EVENT - event.photos.length;
-  const coverPhoto = event.photos[0];
-  const sidePhotos = event.photos.slice(1, MAX_ALBUM_PHOTOS_PER_EVENT);
-  const photos = event.photos.slice(0, MAX_ALBUM_PHOTOS_PER_EVENT);
-
-  const titleOverlay = (
-    <div className="theme-media-caption pointer-events-none absolute inset-x-3 bottom-3 rounded-[22px] px-4 py-3 text-white">
-      <div className="truncate text-[18px] font-black leading-tight">{event.eventTitle}</div>
-      <div className="mt-1 text-[12px] font-bold opacity-85">
-        {formatDateLong(event.eventDateISO)}
-      </div>
-    </div>
-  );
-
-  if (event.eventLayout === "strip") {
-    return (
-      <section className="theme-glass theme-surface-lift overflow-hidden rounded-[34px] border border-[var(--theme-card-border)] p-3 shadow-[0_20px_52px_var(--theme-shadow)]">
-        <div className="relative grid min-h-[190px] grid-cols-3 gap-2.5">
-          {photos.map((photo) => (
-            <div key={photo.id} className="relative overflow-hidden rounded-[24px] bg-[var(--theme-dashed-bg)]">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img decoding="async" loading="lazy" draggable={false} src={photo.imageDataUrl} alt={event.eventTitle} className="h-full min-h-[190px] w-full object-cover" />
-              {isEditing ? (
-                <button
-                  type="button"
-                  onClick={() => onDeletePhoto(photo.id)}
-                  className="absolute right-1.5 top-1.5 z-20 flex h-7 w-7 items-center justify-center rounded-full border border-white/70 bg-slate-950/90 text-[16px] font-black leading-none text-white shadow-[0_10px_24px_rgba(0,0,0,0.45)] backdrop-blur-md"
-                  aria-label="Удалить фото из альбома"
-                >
-                  ×
-                </button>
-              ) : null}
-            </div>
-          ))}
-          {freeSlots > 0 ? (
-            <button
-              type="button"
-              onClick={() => onAddPhotos(event)}
-              disabled={isUploading}
-              className="theme-dashed-card flex min-h-[190px] items-center justify-center rounded-[24px] border-2 border-dashed px-3 text-center text-[12px] font-extrabold disabled:opacity-55"
-            >
-              + фото
-            </button>
-          ) : null}
-          {titleOverlay}
-        </div>
-      </section>
-    );
-  }
-
-  if (event.eventLayout === "stack") {
-    return (
-      <section className="theme-glass theme-surface-lift overflow-hidden rounded-[34px] border border-[var(--theme-card-border)] p-4 shadow-[0_20px_52px_var(--theme-shadow)]">
-        <div className="relative min-h-[230px]">
-          {photos.map((photo, index) => (
-            <div
-              key={photo.id}
-              className={cx(
-                "absolute overflow-hidden rounded-[28px] bg-[var(--theme-dashed-bg)] shadow-[0_18px_40px_rgba(0,0,0,0.22)]",
-                index === 0 && "inset-y-0 left-0 w-[76%] rotate-[-2deg]",
-                index === 1 && "right-0 top-5 h-[42%] w-[38%] rotate-[4deg]",
-                index === 2 && "bottom-3 right-4 h-[42%] w-[34%] rotate-[-5deg]",
-              )}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img decoding="async" loading="lazy" draggable={false} src={photo.imageDataUrl} alt={event.eventTitle} className="h-full w-full object-cover" />
-              {isEditing ? (
-                <button
-                  type="button"
-                  onClick={() => onDeletePhoto(photo.id)}
-                  className="absolute right-1.5 top-1.5 z-20 flex h-7 w-7 items-center justify-center rounded-full border border-white/70 bg-slate-950/90 text-[16px] font-black leading-none text-white shadow-[0_10px_24px_rgba(0,0,0,0.45)] backdrop-blur-md"
-                  aria-label="Удалить фото из альбома"
-                >
-                  ×
-                </button>
-              ) : null}
-            </div>
-          ))}
-          {freeSlots > 0 ? (
-            <button
-              type="button"
-              onClick={() => onAddPhotos(event)}
-              disabled={isUploading}
-              className="theme-dashed-card absolute right-0 top-5 flex h-[42%] w-[38%] rotate-[4deg] items-center justify-center rounded-[28px] border-2 border-dashed px-3 text-center text-[12px] font-extrabold disabled:opacity-55"
-            >
-              + фото
-            </button>
-          ) : null}
-          {titleOverlay}
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <section className="theme-glass theme-surface-lift overflow-hidden rounded-[34px] border border-[var(--theme-card-border)] p-3 shadow-[0_20px_52px_var(--theme-shadow)]">
-      <div className="grid min-h-[210px] grid-cols-[1.4fr_0.72fr] gap-3">
-        <div className="relative overflow-hidden rounded-[26px] bg-[var(--theme-dashed-bg)]">
-          {coverPhoto ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-        decoding="async"
-        draggable={false}
-                src={coverPhoto.imageDataUrl}
-                alt={event.eventTitle}
-                className="h-full min-h-[210px] w-full object-cover"
-              />
-              {isEditing ? (
-                <button
-                  type="button"
-                  onClick={() => onDeletePhoto(coverPhoto.id)}
-                  className="absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/70 bg-slate-950/90 text-[18px] font-black leading-none text-white shadow-[0_10px_24px_rgba(0,0,0,0.45)] backdrop-blur-md"
-                  aria-label="Удалить фото из альбома"
-                >
-                  ×
-                </button>
-              ) : null}
-            </>
-          ) : null}
-          {titleOverlay}
-        </div>
-
-        <div className="grid grid-rows-2 gap-3">
-          {sidePhotos.map((photo) => (
-            <div
-              key={photo.id}
-              className="relative overflow-hidden rounded-[24px] bg-[var(--theme-dashed-bg)]"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-        decoding="async"
-        draggable={false}
-                src={photo.imageDataUrl}
-                alt={event.eventTitle}
-                className="h-full min-h-[98px] w-full object-cover"
-              />
-              {isEditing ? (
-                <button
-                  type="button"
-                  onClick={() => onDeletePhoto(photo.id)}
-                  className="absolute right-1.5 top-1.5 z-20 flex h-7 w-7 items-center justify-center rounded-full border border-white/70 bg-slate-950/90 text-[16px] font-black leading-none text-white shadow-[0_10px_24px_rgba(0,0,0,0.45)] backdrop-blur-md"
-                  aria-label="Удалить фото из альбома"
-                >
-                  ×
-                </button>
-              ) : null}
-            </div>
-          ))}
-
-          {freeSlots > 0 ? (
-            <button
-              type="button"
-              onClick={() => onAddPhotos(event)}
-              disabled={isUploading}
-              className={cx(
-                "theme-dashed-card flex min-h-[98px] items-center justify-center rounded-[24px] border-2 border-dashed px-3 text-center text-[12px] font-extrabold disabled:opacity-55",
-                sidePhotos.length === 0 && "row-span-2",
-              )}
-            >
-              + фото
-            </button>
-          ) : null}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 export default function MainScreen() {
   const settings = useRelationshipSettings();
   const screenRef = useRef<HTMLDivElement>(null);
-  const albumInputRef = useRef<HTMLInputElement>(null);
   const widgetsSectionRef = useRef<HTMLDivElement>(null);
   const canvasesSectionRef = useRef<HTMLDivElement>(null);
-  const albumSectionRef = useRef<HTMLDivElement>(null);
   const heartPickerRef = useRef<HTMLDivElement>(null);
   const widgetDragRef = useRef<{
     id: string;
@@ -945,14 +687,8 @@ export default function MainScreen() {
   const widgetOrderRef = useRef<RelationshipWidget[] | null>(null);
   const now = useClock(60_000);
   const [isEditingWidgets, setIsEditingWidgets] = useState(false);
-  const [isUploadingAlbum, setIsUploadingAlbum] = useState(false);
   const [editingCanvasId, setEditingCanvasId] = useState<string | null>(null);
   const [draggingWidgetId, setDraggingWidgetId] = useState<string | null>(null);
-  const [albumDraftTitle, setAlbumDraftTitle] = useState("");
-  const [albumDraftDateISO, setAlbumDraftDateISO] = useState(() => todayISO());
-  const [albumDraftLayout, setAlbumDraftLayout] = useState<AlbumLayout>("feature");
-  const [albumUploadTarget, setAlbumUploadTarget] = useState<AlbumUploadTarget | null>(null);
-  const [isAlbumComposerOpen, setIsAlbumComposerOpen] = useState(false);
   const [isHeartPickerOpen, setIsHeartPickerOpen] = useState(false);
 
 
@@ -1046,18 +782,6 @@ export default function MainScreen() {
     if (!editingCanvasId || editingCanvasId === "new") return undefined;
     return settings.drawingCanvases.find((canvas) => canvas.id === editingCanvasId);
   }, [editingCanvasId, settings.drawingCanvases]);
-  const albumEvents = useMemo(() => getAlbumEvents(settings.albumPhotos), [settings.albumPhotos]);
-  const albumDraftEventKey =
-    albumDraftTitle.trim() && albumDraftDateISO
-      ? getAlbumEventKey(albumDraftTitle, albumDraftDateISO)
-      : "";
-  const albumDraftMatchesExisting = albumEvents.some(
-    (event) => event.eventKey === albumDraftEventKey,
-  );
-  const canCreateAlbumEvent =
-    Boolean(albumDraftTitle.trim() && albumDraftDateISO) &&
-    !albumDraftMatchesExisting &&
-    albumEvents.length < MAX_ALBUM_EVENTS;
   const heroOccasion = useMemo(
     () => getHeroOccasion(settings.startDateISO, now, diff.days),
     [diff.days, now, settings.startDateISO],
@@ -1190,121 +914,6 @@ export default function MainScreen() {
     }
   };
 
-  const onPickAlbumPhotos = (target: AlbumUploadTarget) => {
-    if (isUploadingAlbum) return;
-    const existingEvent = albumEvents.find((event) => event.eventKey === target.eventKey);
-    if (!existingEvent && albumEvents.length >= MAX_ALBUM_EVENTS) {
-      window.alert("В альбоме можно добавить максимум 3 события.");
-      return;
-    }
-    if (existingEvent && existingEvent.photos.length >= MAX_ALBUM_PHOTOS_PER_EVENT) {
-      window.alert("В одно событие можно добавить максимум 3 фото.");
-      return;
-    }
-
-    setAlbumUploadTarget(target);
-    albumInputRef.current?.click();
-  };
-
-  const onPickDraftAlbumPhotos = () => {
-    const eventTitle = albumDraftTitle.trim();
-    if (!eventTitle || !albumDraftDateISO) {
-      window.alert("Сначала укажи название события и дату.");
-      return;
-    }
-
-    onPickAlbumPhotos({
-      eventKey: getAlbumEventKey(eventTitle, albumDraftDateISO),
-      eventTitle,
-      eventDateISO: albumDraftDateISO,
-      eventLayout: albumDraftLayout,
-    });
-  };
-
-  const onCloseAlbumComposer = () => {
-    setIsAlbumComposerOpen(false);
-    setAlbumDraftTitle("");
-    setAlbumDraftDateISO(todayISO());
-    setAlbumDraftLayout("feature");
-  };
-
-  const onAlbumPhotosChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.currentTarget.files ?? []);
-    event.currentTarget.value = "";
-
-    if (isUploadingAlbum) return;
-    if (files.length === 0) {
-      setAlbumUploadTarget(null);
-      return;
-    }
-    if (!albumUploadTarget) return;
-
-    const existingEvent = albumEvents.find(
-      (albumEvent) => albumEvent.eventKey === albumUploadTarget.eventKey,
-    );
-    const remainingSlots =
-      MAX_ALBUM_PHOTOS_PER_EVENT - (existingEvent?.photos.length ?? 0);
-    const acceptedFiles = files.slice(0, Math.max(0, remainingSlots));
-
-    if (acceptedFiles.length === 0) {
-      window.alert("В одно событие можно добавить максимум 3 фото.");
-      setAlbumUploadTarget(null);
-      return;
-    }
-
-    setIsUploadingAlbum(true);
-
-    try {
-      const target = albumUploadTarget;
-      const photos: AlbumPhoto[] = [];
-      for (const file of acceptedFiles) {
-        photos.push({
-          id: createWidgetId(),
-          imageDataUrl: await prepareImageForStorage(file, {
-            maxDimension: 980,
-            quality: 0.82,
-            targetLength: 230_000,
-          }),
-          createdAtISO: new Date().toISOString(),
-          eventTitle: target.eventTitle,
-          eventDateISO: target.eventDateISO,
-          eventLayout: target.eventLayout,
-        });
-      }
-
-      updateSettings((prev) => {
-        const events = getAlbumEvents(prev.albumPhotos);
-        const matching = events.find((event) => event.eventKey === target.eventKey);
-        if (!matching && events.length >= MAX_ALBUM_EVENTS) {
-          throw new Error("Album event limit reached");
-        }
-        const available = MAX_ALBUM_PHOTOS_PER_EVENT - (matching?.photos.length ?? 0);
-        if (available < photos.length) throw new Error("Album photo limit reached");
-        return { ...prev, albumPhotos: [...photos, ...prev.albumPhotos] };
-      });
-
-      if (!existingEvent) {
-        onCloseAlbumComposer();
-      }
-
-      if (files.length > acceptedFiles.length) {
-        window.alert("Добавил только 3 фото: это максимум для одного события.");
-      }
-    } catch {
-      window.alert("Не удалось добавить фото в альбом. Попробуй выбрать другое изображение.");
-    } finally {
-      setIsUploadingAlbum(false);
-      setAlbumUploadTarget(null);
-    }
-  };
-
-  const onDeleteAlbumPhoto = (photoId: string) => {
-    updateSettings((prev) => ({
-      ...prev,
-      albumPhotos: prev.albumPhotos.filter((photo) => photo.id !== photoId),
-    }));
-  };
-
   const closeCanvasEditor = useCallback(() => setEditingCanvasId(null), []);
 
   const onSaveDrawingCanvas = (imageDataUrl: string) => {
@@ -1356,6 +965,7 @@ export default function MainScreen() {
     }));
   };
 
+  const hasDate = hasValidDate(settings.startDateISO);
   const canvasCountLabel =
     settings.drawingCanvases.length > 0
       ? `${settings.drawingCanvases.length} ${ruPlural(
@@ -1364,7 +974,7 @@ export default function MainScreen() {
           "холста",
           "холстов",
         )}`
-      : "Нажми плюс и нарисуй первый";
+      : "Оставьте друг другу рисунок";
 
   return (
     <div
@@ -1423,9 +1033,11 @@ export default function MainScreen() {
         </div>
       </div>
 
-      <div className="theme-reveal theme-reveal-delay-1 theme-kpi-stack theme-parallax-kpi mt-7 flex flex-col items-center">
+      <div className="home-layout">
+      <section className="home-couple" aria-label="Профиль пары">
+      <div className="theme-reveal theme-reveal-delay-1 theme-kpi-stack theme-parallax-kpi flex flex-col items-center">
         <div className="theme-parallax-days theme-day-counter theme-subtle-text text-[17px] font-semibold leading-none">
-          {diff.days} ДНЕЙ
+          {hasDate ? `${diff.days} ${ruPlural(diff.days, "день", "дня", "дней")} вместе` : "Ваша история"}
         </div>
 
         <div
@@ -1502,49 +1114,48 @@ export default function MainScreen() {
         )}
       </div>
 
-      <div className="theme-reveal theme-reveal-delay-3 mt-7">
-        <div className="theme-subtle-text flex justify-end pr-1 text-[13px] font-semibold">
-          {progress.percent}%
+      {hasDate ? (
+        <>
+          <div className="theme-reveal theme-reveal-delay-3 mt-6">
+            <div className="theme-subtle-text flex justify-between text-[13px] font-semibold">
+              <span>До отметки в {progress.goal} дней</span>
+              <span>{progress.percent}%</span>
+            </div>
+            <div className="theme-progress-track mt-2 h-2 overflow-hidden rounded-full">
+              <div className="theme-primary-button theme-progress-value h-full rounded-full" style={{ width: `${progress.bar}%` }} />
+            </div>
+          </div>
+          <div className="theme-reveal theme-reveal-delay-4 theme-parallax-together mt-6 text-center">
+            <div className="theme-subtle-text text-[14px] font-semibold">Вместе с {formatDateLong(settings.startDateISO)}</div>
+            <div className="mt-1 text-[26px] font-bold leading-tight tracking-tight">{formatTogether(diff.years, diff.months, diff.day)}</div>
+          </div>
+          <div className="theme-reveal theme-reveal-delay-5 theme-time-stage theme-parallax-time mt-4 flex justify-center">
+            <RelationshipTimer startDateISO={settings.startDateISO} style={settings.timeDisplayStyle} />
+          </div>
+        </>
+      ) : (
+        <div className="mt-5 text-center">
+          <p className="theme-subtle-text mx-auto max-w-[290px] text-sm">Укажите дату знакомства, чтобы узнать, сколько вы уже вместе.</p>
+          <Link href="/settings" className="theme-primary-button mt-4 block rounded-[20px] py-3.5 font-bold">Настроить профиль</Link>
         </div>
-
-        <div className="theme-progress-track mt-2 h-[10px] overflow-hidden rounded-full">
-          <div
-            className="theme-primary-button theme-progress-value h-full rounded-full"
-            style={{ width: `${progress.bar}%` }}
-          />
-        </div>
-
-        <div className="theme-subtle-text mt-2 flex justify-between px-1 text-[13px] font-normal">
-          <div>{progress.goal} дней</div>
-          <div>{progress.leftDays} {ruPlural(progress.leftDays, "день", "дня", "дней")} осталось</div>
-        </div>
-      </div>
-
-      <div className="theme-reveal theme-reveal-delay-4 theme-parallax-together mt-8 text-center">
-        <div className="theme-subtle-text text-[22px] font-semibold">Вместе уже:</div>
-        <div className="mt-1 text-[28px] font-semibold leading-tight">
-          {formatTogether(diff.years, diff.months, diff.day)}
-        </div>
-      </div>
-
-      <div className="theme-reveal theme-reveal-delay-5 theme-time-stage theme-parallax-time mt-4 flex justify-center">
-        <RelationshipTimer startDateISO={settings.startDateISO} style={settings.timeDisplayStyle} />
-      </div>
-
+      )}
+      </section>
+      <section className="min-w-0" aria-label="Виджеты и холсты">
+      <Thanx settings={settings} />
       <div
         ref={widgetsSectionRef}
         className="theme-reveal theme-reveal-delay-6 mt-7 flex items-center justify-between scroll-mt-24"
       >
-        <div className="text-[30px] font-extrabold">Виджеты</div>
+        <div className="text-[26px] font-extrabold tracking-tight">Виджеты</div>
         {isEditingWidgets ? (
           <div className="theme-action-chip rounded-full border px-3 py-1 text-[12px] font-semibold">
             Зажми и перетащи
           </div>
-        ) : null}
+        ) : settings.widgets.length === 0 ? <span className="theme-subtle-text text-xs">Выберите первый</span> : null}
       </div>
 
       {settings.widgets.length > 0 ? (
-        <div className="theme-reveal theme-reveal-delay-6 mt-6 grid grid-cols-2 gap-4">
+        <div className="theme-reveal theme-reveal-delay-6 mt-4 grid grid-cols-2 gap-4">
           {(widgetOrder ?? settings.widgets).map((widget) => (
             <WidgetCard
               key={widget.id}
@@ -1559,27 +1170,30 @@ export default function MainScreen() {
           ))}
         </div>
       ) : (
-        <div className="theme-empty-state theme-reveal theme-reveal-delay-6 mt-6 rounded-[30px] px-5 py-8 text-center">
-          <div className="text-[17px] font-extrabold">Пока пусто</div>
-          <div className="theme-subtle-text mt-2 text-[14px] leading-relaxed">
-            Добавь первый виджет, чтобы собрать вашу историю в живую ленту, а не в сырой список.
-          </div>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {[
+            ["event", "Событие", "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18m-14 5h3m4 0h3"],
+            ["memory", "Момент", "M12 21C9 18 2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-7 10-10 13Z"],
+            ["track", "Трек", "M9 17V5l12-2v12M9 9l12-2M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0Zm12-2a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0Z"],
+          ].map(([type, label, icon]) => (
+            <Link key={type} href={`/widget/new?type=${type}`} className="home-add-widget" aria-label={`Добавить: ${label}`}>
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6" aria-hidden="true"><path d={icon} /></svg>
+              {label}
+            </Link>
+          ))}
         </div>
       )}
 
-      <Link
-        href="/widget/new"
-        className="theme-dashed-card-strong mt-6 block rounded-[28px] border-2 border-dashed py-4 text-center text-[16px] font-semibold"
-      >
-        + добавить виджет
-      </Link>
+      {settings.widgets.length > 0 && (
+        <Link href="/widget/new" className="theme-header-pill mt-4 w-full py-3 text-sm font-bold">+ Добавить виджет</Link>
+      )}
 
       <div
         ref={canvasesSectionRef}
         className="theme-reveal mt-10 flex items-center justify-between gap-3 scroll-mt-24"
       >
         <div>
-          <div className="text-[28px] font-extrabold">Холсты</div>
+          <div className="text-[26px] font-extrabold tracking-tight">Холсты</div>
           <div className="theme-muted-text mt-1 text-[13px] font-semibold">
             {canvasCountLabel}
           </div>
@@ -1589,7 +1203,7 @@ export default function MainScreen() {
           onClick={() => setEditingCanvasId("new")}
           className="theme-action-chip rounded-full border px-3 py-1.5 text-[12px] font-bold"
         >
-          + холст
+          + Холст
         </button>
       </div>
 
@@ -1605,176 +1219,13 @@ export default function MainScreen() {
             />
           ))}
         </div>
-      ) : (
-        <div className="theme-empty-state theme-reveal mt-5 rounded-[30px] px-5 py-7 text-center">
-          <div className="text-[16px] font-extrabold">Здесь будут ваши холсты</div>
-          <div className="theme-subtle-text mt-2 text-[14px] leading-relaxed">
-            Открой чистый холст, набросай что-нибудь и сохрани это прямо в карусель.
-          </div>
-        </div>
-      )}
+      ) : null}
 
-      <div ref={albumSectionRef} className="theme-reveal mt-10 scroll-mt-24">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <div className="text-[28px] font-extrabold">Альбом</div>
-            <div className="theme-muted-text mt-1 text-[13px] font-semibold">
-              {albumEvents.length > 0
-                ? "События, которые хочется сохранить"
-                : "Добавь первое событие"}
-            </div>
-          </div>
-        </div>
-
-        {isAlbumComposerOpen ? (
-          <div className="theme-glass theme-panel-pop mt-5 rounded-[34px] border border-[var(--theme-card-border)] p-4 shadow-[0_20px_54px_var(--theme-shadow)]">
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <div className="text-[18px] font-black">Новое событие</div>
-                <div className="theme-muted-text mt-1 text-[12px] font-semibold">
-                  До 3 событий в альбоме, до 3 фото в каждом.
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={onCloseAlbumComposer}
-                disabled={isUploadingAlbum}
-                className="theme-icon-button flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-[18px] font-black"
-                aria-label="Закрыть создание события"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-[1fr_150px]">
-              <label className="block">
-                <span className="theme-muted-text mb-1.5 block text-[11px] font-extrabold uppercase tracking-[0.16em]">
-                  Название
-                </span>
-                <input
-                  value={albumDraftTitle}
-                  onChange={(event) => setAlbumDraftTitle(event.target.value)}
-                  disabled={isUploadingAlbum}
-                  placeholder="Первая поездка"
-                  maxLength={32}
-                  className="theme-input w-full rounded-full px-4 py-3 text-[14px] font-bold outline-none"
-                />
-              </label>
-              <label className="block">
-                <span className="theme-muted-text mb-1.5 block text-[11px] font-extrabold uppercase tracking-[0.16em]">
-                  Дата
-                </span>
-                <input
-                  type="date"
-                  value={albumDraftDateISO}
-                  onChange={(event) => setAlbumDraftDateISO(event.target.value)}
-                  disabled={isUploadingAlbum}
-                  className="theme-input theme-date-input w-full rounded-full px-4 py-3 text-[14px] font-bold outline-none"
-                />
-              </label>
-            </div>
-
-            <div className="mt-4">
-              <div className="theme-muted-text mb-2 text-[11px] font-extrabold uppercase tracking-[0.16em]">
-                Раскладка фото
-              </div>
-              <div className="grid gap-2.5 sm:grid-cols-3">
-                {ALBUM_LAYOUT_OPTIONS.map((option) => (
-                  <button
-                    key={option.id}
-                    type="button"
-                    onClick={() => setAlbumDraftLayout(option.id)}
-                    disabled={isUploadingAlbum}
-                    className={cx(
-                      "theme-option-card rounded-[22px] border px-3 py-3 text-left transition",
-                      albumDraftLayout === option.id && "theme-option-card-selected",
-                    )}
-                  >
-                    <div className="grid h-12 grid-cols-3 gap-1.5">
-                      {option.id === "feature" ? (
-                        <>
-                          <span className="col-span-2 row-span-2 rounded-[10px] bg-[var(--theme-primary)]/80" />
-                          <span className="rounded-[10px] bg-[var(--theme-primary)]/35" />
-                          <span className="rounded-[10px] bg-[var(--theme-primary)]/50" />
-                        </>
-                      ) : option.id === "strip" ? (
-                        <>
-                          <span className="row-span-2 rounded-[10px] bg-[var(--theme-primary)]/45" />
-                          <span className="row-span-2 rounded-[10px] bg-[var(--theme-primary)]/80" />
-                          <span className="row-span-2 rounded-[10px] bg-[var(--theme-primary)]/55" />
-                        </>
-                      ) : (
-                        <>
-                          <span className="col-span-2 row-span-2 -rotate-3 rounded-[10px] bg-[var(--theme-primary)]/70" />
-                          <span className="rotate-6 rounded-[10px] bg-[var(--theme-primary)]/45" />
-                          <span className="-rotate-6 rounded-[10px] bg-[var(--theme-primary)]/60" />
-                        </>
-                      )}
-                    </div>
-                    <div className="mt-2 text-[12px] font-black">{option.title}</div>
-                    <div className="theme-muted-text mt-0.5 text-[10px] font-semibold leading-snug">
-                      {option.description}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={onPickDraftAlbumPhotos}
-              disabled={!canCreateAlbumEvent || isUploadingAlbum}
-              className="theme-primary-button mt-4 w-full rounded-[24px] px-5 py-4 text-[15px] font-extrabold shadow-[0_14px_28px_var(--theme-shadow)] disabled:cursor-not-allowed disabled:opacity-45"
-            >
-              {isUploadingAlbum ? "Загрузка..." : "Выбрать фото"}
-            </button>
-          </div>
-        ) : albumEvents.length < MAX_ALBUM_EVENTS ? (
-          <button
-            type="button"
-            onClick={() => {
-              setAlbumDraftDateISO(todayISO());
-              setIsAlbumComposerOpen(true);
-            }}
-            className="theme-dashed-card-strong mt-5 block w-full rounded-[28px] border-2 border-dashed py-4 text-center text-[16px] font-semibold"
-          >
-            + добавить событие
-          </button>
-        ) : null}
-
-        {albumEvents.length > 0 ? (
-          <div className="mt-5 grid gap-4">
-            {albumEvents.map((event) => (
-              <AlbumEventCard
-                key={event.eventKey}
-                event={event}
-                isEditing={isEditingWidgets}
-                isUploading={isUploadingAlbum}
-                onAddPhotos={onPickAlbumPhotos}
-                onDeletePhoto={onDeleteAlbumPhoto}
-              />
-            ))}
-          </div>
-        ) : (
-          !isAlbumComposerOpen && (
-            <div className="theme-empty-state mt-5 rounded-[30px] px-5 py-8 text-center">
-              <div className="text-[16px] font-extrabold">Альбом пока пустой</div>
-              <div className="theme-subtle-text mt-2 text-[14px] leading-relaxed">
-                Добавь событие с датой и собери до трех кадров в аккуратную историю.
-              </div>
-            </div>
-          )
-        )}
+      <Link href="/gifts" className="theme-panel-section mt-7 flex items-center justify-between rounded-[22px] px-5 py-4 font-bold">
+        <span>Маркетплейс подарков</span><span aria-hidden="true">→</span>
+      </Link>
+      </section>
       </div>
-
-      <input
-        ref={albumInputRef}
-        type="file"
-        accept="image/*"
-        multiple
-        className="hidden"
-        onChange={onAlbumPhotosChange}
-      />
 
       {isEditingWidgets ? (
         <div className="fixed inset-x-0 bottom-4 z-40 px-4">
@@ -1794,7 +1245,7 @@ export default function MainScreen() {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => scrollToSection(widgetsSectionRef)}
@@ -1809,16 +1260,9 @@ export default function MainScreen() {
                   >
                     Холсты
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection(albumSectionRef)}
-                    className="theme-option-card rounded-full border px-3 py-2 text-[12px] font-bold"
-                  >
-                    Альбом
-                  </button>
                 </div>
 
-                <div className="mt-2 grid grid-cols-3 gap-2">
+                <div className="mt-2 grid grid-cols-2 gap-2">
                   <Link
                     href="/widget/new"
                     className="theme-primary-button rounded-[18px] px-3 py-2 text-center text-[12px] font-extrabold"
@@ -1832,30 +1276,12 @@ export default function MainScreen() {
                   >
                     + Холст
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAlbumDraftDateISO(todayISO());
-                      setIsAlbumComposerOpen(true);
-                      window.setTimeout(() => scrollToSection(albumSectionRef), 40);
-                    }}
-                    className="theme-option-card rounded-[18px] border px-3 py-2 text-[12px] font-extrabold"
-                  >
-                    + Событие
-                  </button>
                 </div>
               </div>
             </div>
           </div>
         </div>
       ) : null}
-
-      <Link
-        href="/gifts"
-        className="theme-dashed-card-strong mt-10 block rounded-[28px] border-2 border-dashed px-4 py-4 text-center text-[16px] font-semibold"
-      >
-        Маркетплейс подарков
-      </Link>
 
       <div className={cx("h-10", isEditingWidgets && "h-44")} />
     </div>

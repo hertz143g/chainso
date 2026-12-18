@@ -147,9 +147,9 @@ function buildAccentStyle(accentColor: string): CSSProperties {
   } as CSSProperties;
 }
 
-export default function AppFrame({ children }: { children: ReactNode }) {
+export default function AppFrame({ children, home = false }: { children: ReactNode; home?: boolean }) {
   const savedSettings = useRelationshipSettings();
-  return <LoveAppearanceFrame savedSettings={savedSettings}>{children}</LoveAppearanceFrame>;
+  return <LoveAppearanceFrame savedSettings={savedSettings} layout={home ? "home" : "personal"}>{children}</LoveAppearanceFrame>;
 }
 
 export function LoveAppearanceFrame({
@@ -159,7 +159,7 @@ export function LoveAppearanceFrame({
 }: {
   savedSettings: RelationshipSettings;
   children: ReactNode;
-  layout?: "personal" | "demo";
+  layout?: "personal" | "demo" | "home";
 }) {
   const [preview, setPreview] = useState<RelationshipSettings | null>(null);
   const settings = preview ?? savedSettings;
@@ -194,7 +194,9 @@ export function LoveAppearanceFrame({
       style={themeStyle}
     >
       <ThemeAtmosphere theme={settings.theme} />
-      <div className={layout === "demo"
+      <div className={layout === "home"
+        ? "relative z-10 mx-auto min-h-screen w-full max-w-[460px] px-4 py-5 min-[850px]:max-w-[1080px] min-[850px]:px-8"
+        : layout === "demo"
         ? "relative z-10 mx-auto min-h-screen w-full max-w-[620px] px-4 py-5 min-[850px]:max-w-[1060px] min-[850px]:px-8 min-[850px]:py-8"
         : "relative z-10 mx-auto min-h-screen w-full max-w-[360px] overflow-x-hidden px-4 py-6"}>
         <AppearancePreviewContext value={setPreview}>

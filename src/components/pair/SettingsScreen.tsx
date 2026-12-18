@@ -237,6 +237,7 @@ export default function SettingsScreen() {
         ...prev,
         ...current,
         widgets: prev.widgets,
+        thanx: prev.thanx,
         albumPhotos: prev.albumPhotos,
         drawingCanvases: prev.drawingCanvases,
       }));

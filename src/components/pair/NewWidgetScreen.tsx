@@ -267,9 +267,11 @@ export default function NewWidgetScreen() {
   const editingWidget = settings.widgets.find((widget) => widget.id === widgetId);
   const isEditing = Boolean(widgetId && editingWidget);
 
+  const requestedType = searchParams.get("type");
+  const initialType = requestedType === "memory" || requestedType === "track" ? requestedType : "event";
   const initialDraft = useMemo(
-    () => (editingWidget ? widgetToDraft(editingWidget) : createEmptyDraft("event")),
-    [editingWidget],
+    () => (editingWidget ? widgetToDraft(editingWidget) : createEmptyDraft(initialType)),
+    [editingWidget, initialType],
   );
 
   const current = draft ?? initialDraft;

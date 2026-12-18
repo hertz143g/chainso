@@ -85,6 +85,7 @@ export type RelationshipSettings = {
   photo2DataUrl?: string;
   widgets: RelationshipWidget[];
   drawingCanvases: DrawingCanvas[];
+  thanx: { id: string; from: string; to: string; text: string; createdAtISO: string }[];
   albumPhotos: AlbumPhoto[];
 };
 
@@ -120,6 +121,7 @@ export function getDefaultSettings(): RelationshipSettings {
     photo2DataUrl: undefined,
     widgets: [],
     drawingCanvases: [],
+    thanx: [],
     albumPhotos: [],
   };
 }
@@ -135,6 +137,7 @@ function cloneSettings(settings: RelationshipSettings): RelationshipSettings {
       accentPalette: widget.accentPalette ? [...widget.accentPalette] : undefined,
     })),
     drawingCanvases: settings.drawingCanvases.map((canvas) => ({ ...canvas })),
+    thanx: settings.thanx.map((note) => ({ ...note })),
     albumPhotos: settings.albumPhotos.map((photo) => ({ ...photo })),
   };
 }
@@ -411,6 +414,11 @@ function normalizeSettings(
     photo2DataUrl:
       typeof parsed.photo2DataUrl === "string" ? parsed.photo2DataUrl : undefined,
     widgets,
+    thanx: Array.isArray(parsed.thanx) ? parsed.thanx.filter((note) =>
+      note && typeof note.id === "string" && typeof note.from === "string" &&
+      typeof note.to === "string" && typeof note.text === "string" && note.text.trim() &&
+      typeof note.createdAtISO === "string" && Number.isFinite(Date.parse(note.createdAtISO))
+    ) : [],
     drawingCanvases,
     albumPhotos,
   };

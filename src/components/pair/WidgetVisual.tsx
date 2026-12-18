@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import AtmosphericBackdrop from "@/components/pair/AtmosphericBackdrop";
 import type {
   RelationshipWidget,
@@ -27,15 +27,6 @@ function cx(...classes: Array<string | false | undefined>) {
   return classes.filter(Boolean).join(" ");
 }
 
-function titleFitStyle(text: string, maxPx: number, minPx: number): CSSProperties {
-  const lengthPressure = Math.min(1, Math.max(0, (text.length - 24) / 92));
-  const fontSize = Math.round(maxPx - (maxPx - minPx) * lengthPressure);
-
-  return {
-    fontSize: `${fontSize}px`,
-  };
-}
-
 function formatWidgetDate(dateISO: string, variant: "short" | "long") {
   const [year, month, day] = dateISO.split("-").map(Number);
   const date = new Date(year ?? 1970, (month ?? 1) - 1, day ?? 1);
@@ -48,74 +39,10 @@ function formatWidgetDate(dateISO: string, variant: "short" | "long") {
   }).format(date);
 }
 
-function widgetLabel(type: WidgetType) {
-  if (type === "memory") return "Момент";
-  if (type === "track") return "Трек";
-  return "Событие";
-}
-
 function fallbackTitle(type: WidgetType) {
   if (type === "memory") return "Название момента";
   if (type === "track") return "Название трека";
   return "Название события";
-}
-
-function ColorBackdrop({
-  widget,
-  imageOverlay = false,
-}: {
-  widget: WidgetVisualData;
-  imageOverlay?: boolean;
-}) {
-  return (
-    <div
-      className={cx(
-        "absolute inset-0 overflow-hidden rounded-[inherit]",
-        imageOverlay && "opacity-45 mix-blend-screen",
-      )}
-    >
-      <AtmosphericBackdrop
-        accentColor={widget.accentColor}
-        colorMode={widget.colorMode}
-        accentPalette={widget.accentPalette}
-        imageDataUrl={imageOverlay ? undefined : widget.imageDataUrl}
-      />
-    </div>
-  );
-}
-
-function FullImageLayer({
-  imageDataUrl,
-  alt,
-  variant,
-}: {
-  imageDataUrl?: string;
-  alt: string;
-  variant: "memory" | "event";
-}) {
-  if (!imageDataUrl) return null;
-
-  return (
-    <div className="theme-photo-depth absolute inset-0 overflow-hidden rounded-[inherit]">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        decoding="async"
-        loading="lazy"
-        draggable={false}
-        src={imageDataUrl}
-        alt={alt}
-        className="absolute inset-0 h-full w-full object-cover"
-      />
-      <div
-        className={cx(
-          "absolute inset-0",
-          variant === "memory"
-            ? "bg-[linear-gradient(180deg,var(--theme-image-overlay-soft)_0%,var(--theme-image-overlay-mid)_42%,var(--theme-image-overlay-strong)_100%)]"
-            : "bg-[linear-gradient(180deg,var(--theme-image-overlay-soft)_0%,var(--theme-image-overlay-mid)_40%,var(--theme-image-overlay-strong)_100%)]",
-        )}
-      />
-    </div>
-  );
 }
 
 export function relationshipWidgetToVisualData(widget: RelationshipWidget): WidgetVisualData {
@@ -168,128 +95,63 @@ export default function WidgetVisual({
   actions?: ReactNode;
   className?: string;
 }) {
-  const title = widget.title.trim() || fallbackTitle(widget.type);
-  const hasImage = Boolean(widget.imageDataUrl);
-  const hasActions = Boolean(actions);
-
-  if (widget.type === "memory") {
-    const note = widget.note?.trim();
-    const helperText = note || (!hasImage ? "Воспоминание, которое хочется сохранить." : undefined);
-
-    return (
-      <article
-        className={cx(
-          "theme-widget-card theme-surface-lift relative isolate col-span-2 min-h-[188px] overflow-hidden rounded-[32px] border p-3.5",
-          className,
-        )}
-      >
-        <ColorBackdrop widget={widget} />
-        {actions}
-
-        <div className={cx("relative z-10 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-3", hasActions && "pt-9")}>
-          <div className="relative aspect-square w-full self-start">
-            <div className="absolute inset-1 rotate-[-5deg] rounded-[30px] bg-[var(--theme-photo-frame)] shadow-[0_18px_42px_var(--theme-shadow)]" />
-            <div className="theme-photo-frame relative h-full rotate-[-1.5deg] overflow-hidden rounded-[30px] border p-2 shadow-[0_18px_46px_rgba(3,7,18,0.32)] backdrop-blur-md">
-              <div
-                className={cx(
-                  "theme-photo-inner h-full overflow-hidden rounded-[22px]",
-                  widget.imageDataUrl && "theme-photo-depth",
-                )}
-              >
-                {widget.imageDataUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-        decoding="async"
-        loading="lazy"
-        draggable={false}
-                    src={widget.imageDataUrl}
-                    alt={title}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="theme-muted-text flex h-full items-center justify-center text-[13px] font-semibold">
-                    фото
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="min-w-0">
-            <div className="mb-3 flex flex-wrap items-start gap-2">
-              <span className="theme-chip rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] backdrop-blur-md">
-                {widgetLabel(widget.type)}
-              </span>
-              {widget.dateISO ? (
-                <span className="theme-chip shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold backdrop-blur-md">
-                  {formatWidgetDate(widget.dateISO, "short")}
-                </span>
-              ) : null}
-            </div>
-
-            <h3
-              className="widget-fit-text font-extrabold leading-[1.04]"
-              style={titleFitStyle(title, 24, 16)}
-            >
-              {title}
-            </h3>
-            {helperText ? (
-              <p className="theme-muted-text widget-fit-text mt-2.5 text-[12px] font-medium leading-relaxed">
-                {helperText}
-              </p>
-            ) : null}
-
-            <div className="mt-4 h-1 w-16 rounded-full bg-[var(--theme-ring)] opacity-50" />
-          </div>
-        </div>
-      </article>
-    );
-  }
-
   if (widget.type === "track") {
     return <MusicWidget widget={widget} actions={actions} className={className} />;
   }
 
-  const subtitle = widget.subtitle?.trim();
-  const dayLabel = widget.dateISO ? eventDayLabel(widget.dateISO) : null;
+  const title = widget.title.trim() || fallbackTitle(widget.type);
+  const memory = widget.type === "memory";
+  const caption = (memory ? widget.note : widget.subtitle)?.trim();
+  const date = widget.dateISO;
+  const dayLabel = !memory && date ? eventDayLabel(date) : null;
+  const image = widget.imageDataUrl && (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={widget.imageDataUrl} alt="" draggable={false} loading="lazy"
+      decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+  );
 
   return (
-    <article
-      className={cx(
-        "theme-widget-card theme-surface-lift relative isolate col-span-2 min-h-[222px] overflow-hidden rounded-[32px] border p-4",
-        className,
-      )}
-    >
-      <ColorBackdrop widget={widget} />
-      <FullImageLayer imageDataUrl={widget.imageDataUrl} alt={title} variant="event" />
-      {hasImage ? <ColorBackdrop widget={widget} imageOverlay /> : null}
+    <article className={cx(
+      "theme-widget-card theme-surface-lift story-widget col-span-2 min-w-0 rounded-[26px] border",
+      memory ? "story-memory" : "story-event",
+      className,
+    )}>
+      {(!image || memory) && <AtmosphericBackdrop accentColor={widget.accentColor}
+        colorMode={widget.colorMode} accentPalette={widget.accentPalette} />}
       {actions}
-
-      <div className={cx("relative z-10 flex h-full min-h-[190px] flex-col justify-between gap-5", hasActions && "pt-9")}>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className="theme-chip rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] backdrop-blur-md">
-            {widgetLabel(widget.type)}
-          </span>
-          <span className="theme-chip shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold backdrop-blur-md">
-            {widget.dateISO ? formatWidgetDate(widget.dateISO, "long") : "Дата события"}
-          </span>
+      {memory ? (
+        <div className={cx("story-memory-layout", image && "story-with-photo")}>
+          {image && <div className="story-print">{image}</div>}
+          <div className={cx("relative min-w-0", Boolean(actions) && "pt-9")}>
+            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em]">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d="M12 21C9 18 2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-7 10-10 13Z" />
+              </svg>
+              Момент
+            </div>
+            <h3 className="widget-fit-text mt-3">{title}</h3>
+            {caption && <p className="widget-fit-text mt-2">{caption}</p>}
+            {date && <time dateTime={date} className="mt-4 block text-[12px] font-semibold opacity-80">{formatWidgetDate(date, "long")}</time>}
+          </div>
         </div>
-
-        <div className="theme-glass max-w-full rounded-[26px] px-4 py-4 backdrop-blur-md">
-          {dayLabel ? <div className="theme-muted-text mb-2 text-[11px] font-bold uppercase tracking-[0.08em]">{dayLabel}</div> : null}
-          <h3
-            className="widget-fit-text font-extrabold leading-[1.04]"
-            style={titleFitStyle(title, 26, 17)}
-          >
-            {title}
-          </h3>
-          {subtitle ? (
-            <p className="theme-muted-text widget-fit-text mt-2.5 max-w-[250px] text-[13px] font-medium leading-relaxed">
-              {subtitle}
-            </p>
-          ) : null}
-        </div>
-      </div>
+      ) : (
+        <>
+          {image}
+          <div className="story-event-content">
+            {date ? (
+              <time dateTime={date} className="story-calendar" aria-label={formatWidgetDate(date, "long")}>
+                <strong>{Number(date.slice(-2))}</strong>
+                {formatWidgetDate(date, "short").split(" ")[1]?.replace(".", "")} {date.slice(0, 4)}
+              </time>
+            ) : <span className="text-sm font-bold">Событие</span>}
+            <div>
+              {dayLabel && <div className="mb-1.5 text-[12px] font-semibold opacity-90">{dayLabel}</div>}
+              <h3 className="widget-fit-text">{title}</h3>
+              {caption && <p className="widget-fit-text mt-1.5">{caption}</p>}
+            </div>
+          </div>
+        </>
+      )}
     </article>
   );
 }
